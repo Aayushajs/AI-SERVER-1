@@ -4,7 +4,7 @@ __pycache__/
 *.egg-info/
 dist/
 build/
-*.db
+
 *.pickle
 .DS_Store
 .env
@@ -13,5 +13,3 @@ env/
 .vscode/
 .idea/
 *.log
-medical_bot.db
-hospital_app.db
