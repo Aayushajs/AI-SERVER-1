@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - Medical AI System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            color: #667eea;
+            font-size: 28px;
+        }
+
+        .api-info {
+            background: #f0f4ff;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .sidebar {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .sidebar h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .filter-group {
+            margin-bottom: 20px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-secondary {
+            padding: 8px 16px;
+            background: #f0f4ff;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .cases-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .cases-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f4ff;
+        }
+
+        .cases-header h2 {
+            color: #333;
+            font-size: 20px;
+        }
+
+        .case-card {
+            border: 2px solid #f0f4ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .case-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .case-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+
+        .case-id {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 16px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-needs-info {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        .case-detail {
+            margin: 10px 0;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .case-detail strong {
+            color: #333;
+            display: block;
+            margin-top: 8px;
+        }
+
+        .case-category {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-right: 8px;
+            margin-top: 8px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #000;
+        }
+
+        .modal h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group textarea,
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group textarea:focus,
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .medicine-item {
+            background: #f9f9f9;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .medicine-item input {
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .add-medicine-btn {
+            background: #667eea;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .add-medicine-btn:hover {
+            background: #5568d3;
+        }
+
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+
+            .cases-header {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+
+            .stats {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>👨‍⚕️ Doctor Dashboard</h1>
+            <div class="api-info">
+                API: http://127.0.0.1:8010
+            </div>
+        </header>
+
+        <div class="alert alert-success" id="successAlert"></div>
+        <div class="alert alert-error" id="errorAlert"></div>
+
+        <div class="stats" id="statsContainer">
+            <div class="stat-card">
+                <div class="stat-number" id="totalCases">0</div>
+                <div class="stat-label">Total Cases</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="pendingCases">0</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="completedCases">0</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <h2>Filters</h2>
+                
+                <div class="filter-group">
+                    <label for="statusFilter">Filter by Status:</label>
+                    <select id="statusFilter">
+                        <option value="">All Status</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="NEEDS_INFO">Needs Info</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="categoryFilter">Filter by Category:</label>
+                    <select id="categoryFilter">
+                        <option value="">All Categories</option>
+                        <option value="GASTROINTESTINAL">Gastrointestinal</option>
+                        <option value="NEUROLOGICAL">Neurological</option>
+                        <option value="RESPIRATORY">Respiratory</option>
+                        <option value="ORTHOPEDIC">Orthopedic</option>
+                        <option value="DERMATOLOGICAL">Dermatological</option>
+                        <option value="GENERAL_SYSTEMIC">General/Systemic</option>
+                    </select>
+                </div>
+
+                <button class="btn-primary" onclick="loadCases()">🔄 Refresh Cases</button>
+            </div>
+
+            <div class="cases-container">
+                <div class="cases-header">
+                    <h2>Pending Consultations</h2>
+                </div>
+                <div id="casesList" class="loading">Loading cases...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reply Modal -->
+    <div id="replyModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeReplyModal()">&times;</span>
+            <h2>Send Doctor Reply</h2>
+            
+            <div class="form-group">
+                <label><strong>Case ID:</strong> <span id="modalCaseId"></span></label>
+            </div>
+
+            <div class="form-group">
+                <label><strong>Patient Summary:</strong></label>
+                <div id="modalSummary" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 15px;"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="replyType">Response Type:</label>
+                <select id="replyType" onchange="toggleMedicineForm()">
+                    <option value="QUERY">Ask More Questions</option>
+                    <option value="MEDICINE">Send Medicine Prescription</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="queryForm">
+                <label for="queryText">Your Question:</label>
+                <textarea id="queryText" placeholder="Ask the patient for more information..."></textarea>
+            </div>
+
+            <div id="medicineForm" style="display: none;">
+                <h3 style="color: #667eea; margin-bottom: 15px;">Medicines</h3>
+                <div id="medicinesList"></div>
+                <button class="add-medicine-btn" onclick="addMedicineInput()">+ Add Medicine</button>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-primary" onclick="sendReply()" style="flex: 1;">Send Reply</button>
+                <button class="btn-secondary" onclick="closeReplyModal()" style="flex: 1;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:8010";
+        let allCases = [];
+        let currentReplyCase = null;
+        let medicineCount = 0;
+
+        // Load cases on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCases();
+            setInterval(loadCases, 10000); // Refresh every 10 seconds
+        });
+
+        function loadCases() {
+            fetch(`${API_BASE}/pending_cases`)
+                .then(response => response.json())
+                .then(data => {
+                    allCases = data;
+                    renderCases(data);
+                    updateStats(data);
+                })
+                .catch(error => {
+                    showError("Failed to load cases: " + error.message);
+                    document.getElementById('casesList').innerHTML = `<p style="color: red;">Error loading cases. Make sure API is running on ${API_BASE}</p>`;
+                });
+        }
+
+        function updateStats(cases) {
+            const totalCases = cases.length;
+            const pendingCount = cases.filter(c => c.status === 'PENDING').length;
+            const completedCount = cases.filter(c => c.status === 'COMPLETED').length;
+
+            document.getElementById('totalCases').textContent = totalCases;
+            document.getElementById('pendingCases').textContent = pendingCount;
+            document.getElementById('completedCases').textContent = completedCount;
+        }
+
+        function renderCases(cases) {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+
+            let filtered = cases;
+
+            if (statusFilter) {
+                filtered = filtered.filter(c => c.status === statusFilter);
+            }
+
+            if (categoryFilter) {
+                filtered = filtered.filter(c => c.category === categoryFilter);
+            }
+
+            if (filtered.length === 0) {
+                document.getElementById('casesList').innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">No cases found</p>';
+                return;
+            }
+
+            const html = filtered.map(caseItem => `
+                <div class="case-card" onclick="selectCase(${caseItem.case_id}, '${caseItem.summary}')">
+                    <div class="case-header">
+                        <span class="case-id">Case #${caseItem.case_id}</span>
+                        <span class="status-badge status-${caseItem.status.toLowerCase()}">${caseItem.status}</span>
+                    </div>
+                    <div class="case-detail">
+                        <strong>Patient ID:</strong> ${caseItem.user_id}
+                    </div>
+                    <div class="case-detail">
+                        <strong>Summary:</strong> ${caseItem.summary}
+                    </div>
+                    <div class="case-detail">
+                        <strong>Time:</strong> ${new Date(caseItem.time).toLocaleString()}
+                    </div>
+                    <div>
+                        <span class="case-category">${caseItem.category}</span>
+                    </div>
+                    ${caseItem.status === 'PENDING' ? '<button class="btn-secondary" style="margin-top: 10px;">Reply</button>' : ''}
+                </div>
+            `).join('');
+
+            document.getElementById('casesList').innerHTML = html;
+        }
+
+        function selectCase(caseId, summary) {
+            currentReplyCase = caseId;
+            document.getElementById('modalCaseId').textContent = caseId;
+            document.getElementById('modalSummary').textContent = summary;
+            document.getElementById('queryText').value = '';
+            medicineCount = 0;
+            document.getElementById('medicinesList').innerHTML = '';
+            addMedicineInput();
+            document.getElementById('replyModal').style.display = 'block';
+        }
+
+        function closeReplyModal() {
+            document.getElementById('replyModal').style.display = 'none';
+        }
+
+        function toggleMedicineForm() {
+            const type = document.getElementById('replyType').value;
+            document.getElementById('queryForm').style.display = type === 'QUERY' ? 'block' : 'none';
+            document.getElementById('medicineForm').style.display = type === 'MEDICINE' ? 'block' : 'none';
+        }
+
+        function addMedicineInput() {
+            medicineCount++;
+            const medicinesList = document.getElementById('medicinesList');
+            const medicineHtml = `
+                <div class="medicine-item" id="medicine-${medicineCount}">
+                    <input type="text" placeholder="Medicine Name (e.g., Paracetamol)" class="medicine-name">
+                    <input type="text" placeholder="Timing (e.g., Morning-Night)" class="medicine-timing">
+                    <input type="text" placeholder="Instruction (e.g., with water)" class="medicine-instruction">
+                    <input type="text" placeholder="Duration (e.g., 5 days)" class="medicine-duration">
+                    <button style="background: #ff6b6b; color: white; width: 100%; border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-weight: 600;" onclick="removeMedicine(${medicineCount})">Remove</button>
+                </div>
+            `;
+            medicinesList.innerHTML += medicineHtml;
+        }
+
+        function removeMedicine(id) {
+            const element = document.getElementById(`medicine-${id}`);
+            if (element) element.remove();
+        }
+
+        function sendReply() {
+            if (!currentReplyCase) {
+                showError("No case selected");
+                return;
+            }
+
+            const type = document.getElementById('replyType').value;
+            const replyBody = {
+                case_id: currentReplyCase,
+                response_type: type,
+                text: type === 'QUERY' ? document.getElementById('queryText').value : 'Prescription sent',
+                prescription: null
+            };
+
+            if (type === 'MEDICINE') {
+                const medicines = [];
+                document.querySelectorAll('.medicine-item').forEach(item => {
+                    const name = item.querySelector('.medicine-name').value;
+                    const timing = item.querySelector('.medicine-timing').value;
+                    const instruction = item.querySelector('.medicine-instruction').value;
+                    const duration = item.querySelector('.medicine-duration').value;
+
+                    if (name && timing && instruction && duration) {
+                        medicines.push({ name, timing, instruction, duration });
+                    }
+                });
+
+                if (medicines.length === 0) {
+                    showError("Please add at least one medicine");
+                    return;
+                }
+
+                replyBody.prescription = medicines;
+            } else {
+                if (!replyBody.text.trim()) {
+                    showError("Please enter your question");
+                    return;
+                }
+            }
+
+            fetch(`${API_BASE}/doctor_reply`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(replyBody)
+            })
+            .then(response => response.json())
+            .then(data => {
+                showSuccess("Reply sent successfully!");
+                closeReplyModal();
+                loadCases();
+            })
+            .catch(error => {
+                showError("Failed to send reply: " + error.message);
+            });
+        }
+
+        function showSuccess(message) {
+            const alert = document.getElementById('successAlert');
+            alert.textContent = message;
+            alert.classList.add('show');
+            setTimeout(() => alert.classList.remove('show'), 3000);
+        }
+
+        function showError(message) {
+            const alert = document.getElementById('errorAlert');
+            alert.textContent = message;
+            alert.classList.add('show');
+            setTimeout(() => alert.classList.remove('show'), 3000);
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('replyModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

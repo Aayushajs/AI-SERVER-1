@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.db
+*.pickle
+.DS_Store
+.env
+venv/
+env/
+.vscode/
+.idea/
+*.log
+medical_bot.db
+hospital_app.db
