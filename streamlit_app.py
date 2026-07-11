@@ -1,0 +1,195 @@
+"""
+streamlit_app.py
+
+Doctor dashboard for Safe-Med AI Triage.
+Talks to the FastAPI backend (app/main.py) via HTTP requests.
+
+Screen 1: Table of all PENDING_REVIEW cases
+Screen 2: Full SOAP note view with Approve / Request More Info buttons
+
+Run with: streamlit run streamlit_app.py
+Requires FastAPI server running: uvicorn app.main:app --reload
+"""
+
+import streamlit as st
+import requests
+
+# ---------------------------------------------------------------------------
+# Config
+# ---------------------------------------------------------------------------
+
+API_BASE = "http://127.0.0.1:8000"
+
+st.set_page_config(
+    page_title="Safe-Med Doctor Dashboard",
+    page_icon="🏥",
+    layout="wide"
+)
+
+# ---------------------------------------------------------------------------
+# Helper functions
+# ---------------------------------------------------------------------------
+
+def fetch_pending_cases() -> list:
+    """
+    Calls GET /pending and returns the list of pending cases.
+    Returns empty list if the API is unreachable.
+    """
+    try:
+        response = requests.get(f"{API_BASE}/pending", timeout=5)
+        if response.status_code == 200:
+            return response.json().get("pending_cases", [])
+        else:
+            st.error(f"API error: {response.status_code}")
+            return []
+    except requests.exceptions.ConnectionError:
+        st.error("Cannot connect to FastAPI server. Make sure uvicorn is running.")
+        return []
+
+
+def submit_review(soap_id: int, action: str, note: str = "") -> bool:
+    """
+    Calls POST /review to approve or flag a case.
+    Returns True if successful.
+    """
+    try:
+        response = requests.post(
+            f"{API_BASE}/review",
+            json={"soap_id": soap_id, "action": action, "note": note},
+            timeout=5
+        )
+        return response.status_code == 200
+    except requests.exceptions.ConnectionError:
+        st.error("Cannot connect to FastAPI server.")
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Dashboard UI
+# ---------------------------------------------------------------------------
+
+st.title("Safe-Med Doctor Dashboard")
+st.caption("Review AI-generated patient triage notes before they are acted on.")
+
+st.divider()
+
+# Refresh button so the doctor can reload without refreshing the whole page
+col1, col2 = st.columns([1, 5])
+with col1:
+    if st.button("Refresh Cases"):
+        st.rerun()
+
+# ---------------------------------------------------------------------------
+# Screen 1: Pending cases table
+# ---------------------------------------------------------------------------
+
+st.subheader("Pending Cases")
+
+cases = fetch_pending_cases()
+
+if not cases:
+    st.info("No pending cases right now. All caught up.")
+    st.stop()
+
+# Build a simplified summary table for overview
+# Show key columns only, not the full SOAP note
+summary = []
+for case in cases:
+    summary.append({
+        "ID": case["id"],
+        "Patient ID": case["patient_id"],
+        "Chief Complaint": case["chief_complaint"] or "N/A",
+        "Predicted Specialist": case["predicted_specialist"] or "N/A",
+        "Confidence": f"{round(case['confidence_score'] * 100, 1)}%" if case["confidence_score"] else "N/A",
+        "Received": str(case["created_at"])[:16]   # trim to minute precision
+    })
+
+st.dataframe(summary, use_container_width=True)
+
+st.divider()
+
+# ---------------------------------------------------------------------------
+# Screen 2: Case detail view
+# ---------------------------------------------------------------------------
+
+st.subheader("Review a Case")
+
+# Doctor selects a case by its ID
+case_ids = [case["id"] for case in cases]
+selected_id = st.selectbox("Select case ID to review:", case_ids)
+
+# Find the full case data for the selected ID
+selected_case = next((c for c in cases if c["id"] == selected_id), None)
+
+if selected_case:
+    # Patient info
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("Patient ID", selected_case["patient_id"])
+    with col2:
+        st.metric("Predicted Specialist", selected_case["predicted_specialist"] or "N/A")
+    with col3:
+        confidence = selected_case["confidence_score"]
+        confidence_display = f"{round(confidence * 100, 1)}%" if confidence else "N/A"
+        st.metric("Model Confidence", confidence_display)
+
+    st.divider()
+
+    # Slot data collected by chatbot
+    st.markdown("### Patient Information Collected")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.markdown(f"**Chief Complaint:** {selected_case['chief_complaint'] or 'N/A'}")
+        st.markdown(f"**Duration:** {selected_case['duration'] or 'N/A'}")
+    with col2:
+        st.markdown(f"**Severity:** {selected_case['severity'] or 'N/A'}")
+        st.markdown(f"**History:** {selected_case['history'] or 'N/A'}")
+
+    st.divider()
+
+    # SOAP note generated by LLM
+    st.markdown("### SOAP Note")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.markdown("**Subjective**")
+        st.write(selected_case["subjective"] or "N/A")
+
+        st.markdown("**Objective**")
+        st.write(selected_case["objective"] or "N/A")
+    with col2:
+        st.markdown("**Assessment**")
+        st.write(selected_case["assessment"] or "N/A")
+
+        st.markdown("**Plan**")
+        st.write(selected_case["plan"] or "N/A")
+
+    st.divider()
+
+    # Doctor note (optional)
+    doctor_note = st.text_area(
+        "Add a note (optional):",
+        placeholder="Any additional observations or instructions..."
+    )
+
+    # Action buttons
+    st.markdown("### Decision")
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if st.button("Approve", type="primary", use_container_width=True):
+            success = submit_review(selected_id, "APPROVED", doctor_note)
+            if success:
+                st.success(f"Case {selected_id} approved.")
+                st.rerun()
+            else:
+                st.error("Failed to update. Try again.")
+
+    with col2:
+        if st.button("Request More Info", use_container_width=True):
+            success = submit_review(selected_id, "NEEDS_MORE_INFO", doctor_note)
+            if success:
+                st.warning(f"Case {selected_id} flagged as NEEDS_MORE_INFO.")
+                st.rerun()
+            else:
+                st.error("Failed to update. Try again.")

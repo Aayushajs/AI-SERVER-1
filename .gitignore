@@ -6,6 +6,7 @@ dist/
 build/
 
 *.pickle
+*.pkl
 .DS_Store
 .env
 venv/
